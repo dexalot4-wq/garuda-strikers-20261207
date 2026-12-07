@@ -53,8 +53,11 @@ export function passBall(state, from, target) {
 /** A shot at the goal `player` attacks; `power` 0..1 sets speed and loft. */
 export function shootBall(state, player, power) {
   const goalX = attackedGoalX(player.team);
-  const spread = (state.random() - 0.5) * 70;
-  const ty = PITCH.centreY + spread * (1 - power * 0.5);
+  const goalDist = Math.hypot(goalX - state.ball.x, PITCH.centreY - state.ball.y);
+  // A long shot can miss: the spread grows with distance, so a shot from
+  // the edge of range sometimes flies wide of the mouth instead of in.
+  const spread = (state.random() - 0.5) * (40 + goalDist * 0.35);
+  const ty = PITCH.centreY + spread * (1 - power * 0.4);
   kickBall(state, player, goalX, ty, BALL.shotBase + (BALL.shotMax - BALL.shotBase) * power, power > 0.55);
   state.shots[player.team] += 1;
   return EVENT_SHOT;

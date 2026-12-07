@@ -10,7 +10,7 @@ import { BEST_KEY, STEP } from './config.js';
 import { createRandom } from './random.js';
 import { createMatch, PHASE_FULLTIME, PHASE_HALFTIME, PHASE_PLAY, PHASE_TITLE } from './state.js';
 import { EVENT_FULLTIME, EVENT_GOAL, EVENT_HALFTIME, EVENT_PASS, EVENT_SHOT, EVENT_TACKLE, kickBall, movePlayer, playerSpeed, spendStamina, stepHalftime, stepMatch } from './physics.js';
-import { chooseControlled, choosePassTarget, driveAllAi } from './ai.js';
+import { chooseControlled, choosePassTarget, driveAiPlayer, driveAllAi } from './ai.js';
 import { ACTION_CONFIRM, ACTION_MUTE, ACTION_PASS, ACTION_PAUSE, ACTION_RESTART, createInput } from './input.js';
 import { createAudio } from './audio.js';
 import { createRenderer, SCREEN_FULLTIME, SCREEN_HALFTIME, SCREEN_PAUSED, SCREEN_PLAY, SCREEN_TITLE } from './render.js';
@@ -65,6 +65,8 @@ function runGame() {
   let accumulator = 0;
   let last = performance.now();
   let charge = 0;
+  /** Seconds since the human last touched a control: past 1.5 s the AI takes the man, so an idle player watches a match instead of conceding one every three seconds. */
+  let idleTimer = 0;
 
   // Screen readers (and anyone watching the page's text) hear the screen changes and each goal.
   function announce(message) {
@@ -94,6 +96,18 @@ function runGame() {
   function driveHuman(state, dt) {
     const controlled = chooseControlled(state);
     for (const player of state.players) player.controlled = player === controlled;
+    if (!input.inputActive()) {
+      idleTimer += dt;
+      if (idleTimer > 1.5) {
+        // Idle assist: the AI plays the controlled man until the human acts.
+        charge = 0;
+        driveAiPlayer(state, controlled, dt);
+        driveAllAi(state, dt, controlled);
+        return;
+      }
+    } else {
+      idleTimer = 0;
+    }
     const dir = input.direction();
     const sprinting = input.sprinting() && controlled.stamina > 0;
     const speed = playerSpeed(controlled, sprinting);

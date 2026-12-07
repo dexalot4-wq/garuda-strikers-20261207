@@ -296,10 +296,14 @@ export function createRenderer(canvas) {
     text(prompt, 640, y + height - 30, 22, PALETTE.gold, 'center');
   }
 
+  /** The goal list, capped so the panel always fits the view: the latest goals, plus a count. */
   function goalLines(state) {
-    return state.goals.map(
+    const shown = state.goals.slice(-8);
+    const lines = shown.map(
       (goal) => `${goal.minute}'  ${goal.scorer}  (${TEAMS[goal.team].name})`,
     );
+    if (state.goals.length > shown.length) lines.push(`…and ${state.goals.length - shown.length} more goals`);
+    return lines;
   }
 
   /** Paint one frame: stands, pitch, goals, players, ball, scoreboard, then the screen's overlay. */

@@ -106,15 +106,8 @@ function keeperDecision(state, player) {
   const goalX = ownGoalX(player.team);
   const looseNear = ball.owner === null && dist(player.x, player.y, ball.x, ball.y) < 200;
   if (looseNear) return { tx: ball.x, ty: ball.y, sprint: false };
-  // A carrier closing on the goal gets charged down: stand off and he walks it in.
-  const carrier = ball.owner;
-  if (carrier !== null && carrier.team !== player.team) {
-    const goalDist = dist(ball.x, ball.y, goalX, PITCH.centreY);
-    if (goalDist < 180 && Math.abs(ball.y - PITCH.centreY) < 170) {
-      return { tx: ball.x, ty: ball.y, sprint: true };
-    }
-  }
-  // Track the ball along the line, stepping out to cut the angle.
+  // Hold the line and track the ball: charging a carrier vacates the goal,
+  // and every shot then walks in. The two pressers do the chasing.
   const y = PITCH.centreY + (ball.y - PITCH.centreY) * 0.6;
   return {
     tx: goalX + TEAMS[player.team].attackX * 56,

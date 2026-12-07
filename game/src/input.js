@@ -109,6 +109,10 @@ export function createInput(canvas) {
       click = null;
       return taken;
     },
+    /** True while the human is doing anything: a held key, a queued pass or a click. */
+    inputActive() {
+      return up || down || left || right || sprint || shooting || (actions & ACTION_PASS) !== 0 || click !== null;
+    },
     /** True if X was pressed since the last call; clears only the pass flag. */
     takePass() {
       const pressed = (actions & ACTION_PASS) !== 0;
